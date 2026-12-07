@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/spacing.dart';
 import '../../app/theme.dart';
-import '../../data/settings_notifier.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/section_title.dart';
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
-  Widget _picker(BuildContext context, int value, List<int> options,
-          ValueChanged<int> onChanged) =>
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  int _focus = 25;
+  int _break = 5;
+  bool _notifications = true;
+  bool _journalLock = true;
+
+  Widget _picker(int value, List<int> options, ValueChanged<int> onChanged) =>
       DropdownButton<int>(
         value: value,
         underline: const SizedBox.shrink(),
@@ -38,7 +45,7 @@ class SettingsScreen extends ConsumerWidget {
         child: Icon(icon, color: color, size: 22),
       );
 
-  Widget _group(BuildContext context, List<Widget> children) {
+  Widget _group(List<Widget> children) {
     final s = Theme.of(context).colorScheme;
     return Material(
       color: appCardColor(context),
@@ -52,17 +59,13 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    final settings = ref.watch(settingsProvider);
-    final notifier = ref.read(settingsProvider.notifier);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final titleStyle = Theme.of(context)
         .textTheme
         .bodyLarge
         ?.copyWith(fontWeight: FontWeight.w600);
     final divider = Divider(height: 1, indent: Gap.l * 3, color: s.outlineVariant);
-
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ScreenBody(
@@ -70,42 +73,35 @@ class SettingsScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(Gap.m, Gap.s, Gap.m, Gap.l),
           children: [
             const SectionTitle('Timer'),
-            _group(context, [
+            _group([
               ListTile(
                 leading: _icon(Icons.timer_rounded, s.primary),
                 title: Text('Focus time', style: titleStyle),
-                trailing: _picker(context, settings.focusMinutes,
-                    const [15, 20, 25, 30, 45], notifier.setFocus),
+                trailing: _picker(_focus, const [15, 20, 25, 30, 45],
+                    (v) => setState(() => _focus = v)),
               ),
               divider,
               ListTile(
                 leading: _icon(Icons.free_breakfast_rounded, s.tertiary),
                 title: Text('Break time', style: titleStyle),
-                trailing: _picker(context, settings.breakMinutes,
-                    const [3, 5, 10, 15], notifier.setBreak),
+                trailing: _picker(
+                    _break, const [3, 5, 10, 15], (v) => setState(() => _break = v)),
               ),
             ]),
             const SectionTitle('Preferences'),
-            _group(context, [
+            _group([
               SwitchListTile(
                 secondary: _icon(Icons.notifications_rounded, s.secondary),
                 title: Text('Notifications', style: titleStyle),
-                value: settings.notifications,
-                onChanged: notifier.setNotifications,
+                value: _notifications,
+                onChanged: (v) => setState(() => _notifications = v),
               ),
               divider,
               SwitchListTile(
                 secondary: _icon(Icons.lock_rounded, s.primary),
                 title: Text('Journal lock', style: titleStyle),
-                value: settings.journalLock,
-                onChanged: notifier.setJournalLock,
-              ),
-              divider,
-              SwitchListTile(
-                secondary: _icon(Icons.dark_mode_rounded, s.tertiary),
-                title: Text('Dark mode', style: titleStyle),
-                value: isDark,
-                onChanged: notifier.setDark,
+                value: _journalLock,
+                onChanged: (v) => setState(() => _journalLock = v),
               ),
             ]),
           ],

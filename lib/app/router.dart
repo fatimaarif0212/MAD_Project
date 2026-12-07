@@ -46,15 +46,9 @@ final appRouter = GoRouter(
     // id in the path => every card opens ITS OWN task
     GoRoute(
       path: '/task/:id',
-      builder: (c, s) => TaskDetailScreen(
-        id: int.tryParse(s.pathParameters['id'] ?? '') ?? -1,
-      ),
+      builder: (c, s) => TaskDetailScreen(id: s.pathParameters['id'] ?? ''),
     ),
-    // extra: task id (int) => Edit mode, warna Add mode
-    GoRoute(
-      path: '/task-form',
-      builder: (c, s) => TaskFormScreen(taskId: s.extra is int ? s.extra as int : null),
-    ),
+    GoRoute(path: '/task-form', builder: (c, s) => const TaskFormScreen()),
     GoRoute(path: '/streak', builder: (c, s) => const StreakScreen()),
     GoRoute(path: '/journal', builder: (c, s) => const JournalScreen()),
     GoRoute(path: '/settings', builder: (c, s) => const SettingsScreen()),

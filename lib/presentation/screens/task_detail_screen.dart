@@ -2,20 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/format.dart';
 import '../../app/spacing.dart';
 import '../../app/theme.dart';
 import '../../data/task.dart';
-import '../../data/tasks_notifier.dart';
-import '../../data/timer_state.dart';
+import '../../data/tasks_provider.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/screen_body.dart';
 
 class TaskDetailScreen extends ConsumerWidget {
   const TaskDetailScreen({super.key, required this.id});
 
-  /// Comes from the route: /task/:id
-  final int id;
+  /// Route se aata hai: /task/:id (ab String)
+  final String id;
 
   Widget _row(BuildContext context, IconData icon, String label, String value,
       {bool pill = false}) {
@@ -65,7 +63,7 @@ class TaskDetailScreen extends ConsumerWidget {
     );
   }
 
-  /// Ask first, then leave the screen BEFORE removing the task.
+  /// Pehle poochho, phir screen se bahar jao, PHIR task remove karo.
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, Task task) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -81,31 +79,20 @@ class TaskDetailScreen extends ConsumerWidget {
       ),
     );
     if (ok == true && context.mounted) {
-      final messenger = ScaffoldMessenger.of(context);
-      final notifier = ref.read(tasksProvider.notifier);
-      final index = ref.read(tasksProvider).indexWhere((t) => t.id == task.id);
       context.pop();
-      notifier.remove(task.id);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('Deleted "${task.title}"'),
-            action: SnackBarAction(
-              label: 'Undo',
-              onPressed: () => notifier.restore(task, index),
-            ),
-          ),
-        );
+      ref.read(tasksRepositoryProvider).remove(task.id);
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Theme.of(context).colorScheme;
-    final matches = ref.watch(tasksProvider).where((t) => t.id == id);
+
+    // Is id wala task list mein dhoondo
+    final matches = (ref.watch(tasksProvider).value ?? []).where((t) => t.id == id);
     final task = matches.isEmpty ? null : matches.first;
 
+    // id nahi mili to crash nahi, message dikhao
     if (task == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Task Detail')),
@@ -123,11 +110,6 @@ class TaskDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Task Detail'),
         actions: [
-          IconButton(
-            tooltip: 'Edit',
-            icon: const Icon(Icons.edit_rounded),
-            onPressed: () => context.push('/task-form', extra: task.id),
-          ),
           IconButton(
             tooltip: 'Delete',
             icon: const Icon(Icons.delete_outline_rounded),
@@ -156,7 +138,7 @@ class TaskDetailScreen extends ConsumerWidget {
                           divider,
                           _row(context, Icons.menu_book_rounded, 'Course', task.course),
                           divider,
-                          _row(context, Icons.event_rounded, 'Deadline', dueShort(task.due)),
+                          _row(context, Icons.event_rounded, 'Deadline', task.due),
                           divider,
                           _row(context, Icons.flag_rounded, 'Status',
                               task.done ? 'Done' : 'Pending',
@@ -175,24 +157,16 @@ class TaskDetailScreen extends ConsumerWidget {
                   Expanded(
                     child: PrimaryButton(
                       label: 'Start Timer',
-                      onPressed: () {
-                        ref.read(timerTaskProvider.notifier).select(task.id);
-                        context.go('/timer');
-                      },
+                      onPressed: () => context.go('/timer'),
                     ),
                   ),
                   const SizedBox(width: Gap.m),
                   Expanded(
+                    // Toggle: done <-> pending. Home ka icon foran badal jata hai.
                     child: OutlinedButton(
-                      onPressed: () {
-                        ref.read(tasksProvider.notifier).toggle(task.id);
-                        if (!task.done) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Marked as done')));
-                          context.pop();
-                        }
-                      },
-                      child: Text(task.done ? 'Mark pending' : 'Done'),
+                      onPressed: () =>
+                          ref.read(tasksRepositoryProvider).toggle(task),
+                      child: Text(task.done ? 'Mark pending' : 'Mark done'),
                     ),
                   ),
                 ],
